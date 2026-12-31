@@ -1,5 +1,6 @@
 # Paso 7: deja el servidor listo para que GLPI use los usuarios del dominio.
 # Windows Server 2025 rechaza LDAP sin firmar, asi que la conexion va por LDAPS (636) con certificado.
+param([securestring]$Clave)
 $ErrorActionPreference = 'Stop'
 Import-Module ActiveDirectory
 $dominio = Get-ADDomain
@@ -12,14 +13,18 @@ if (-not $cert) {
     Export-Certificate -Cert $cert -FilePath "$env:TEMP\dc01.cer" | Out-Null
     Import-Certificate -FilePath "$env:TEMP\dc01.cer" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
     Remove-Item "$env:TEMP\dc01.cer"
-    Restart-Service NTDS -Force
+    # El directorio toma el certificado al arrancar. Reiniciar solo el servicio NTDS hace caer a Windows.
+    Write-Host 'Certificado creado. DC01 se reinicia: despues hay que correr este script de nuevo.'
+    Restart-Computer -Force
+    Start-Sleep 300
 }
 
 # Cuenta de servicio: solo lee el directorio, no es administradora
 if (-not (Get-ADUser -Filter "SamAccountName -eq 'svc_glpi'")) {
+    if (-not $Clave) { $Clave = Read-Host 'Clave para la cuenta svc_glpi (10 o mas caracteres)' -AsSecureString }
     New-ADUser -Name svc_glpi -SamAccountName svc_glpi -UserPrincipalName "svc_glpi@$($dominio.DNSRoot)" `
         -Description 'GLPI: lectura del directorio' -Path $dominio.UsersContainer -Enabled $true `
-        -AccountPassword (Read-Host 'Clave para la cuenta svc_glpi (12 o mas caracteres)' -AsSecureString)
+        -AccountPassword $Clave
 }
 
 Start-Sleep 5

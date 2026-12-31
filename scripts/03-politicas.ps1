@@ -28,8 +28,8 @@ foreach ($r in $registros.Keys) {
     }
 }
 
-# Contrasenas: 12 caracteres, bloqueo de 15 minutos al quinto intento fallido
-Set-ADDefaultDomainPasswordPolicy -Identity $dominio.DNSRoot -MinPasswordLength 12 -ComplexityEnabled $true `
+# Contrasenas: 10 caracteres, bloqueo de 15 minutos al quinto intento fallido
+Set-ADDefaultDomainPasswordPolicy -Identity $dominio.DNSRoot -MinPasswordLength 10 -ComplexityEnabled $true `
     -PasswordHistoryCount 10 -MaxPasswordAge '90.00:00:00' -LockoutThreshold 5 `
     -LockoutDuration '00:15:00' -LockoutObservationWindow '00:15:00'
 

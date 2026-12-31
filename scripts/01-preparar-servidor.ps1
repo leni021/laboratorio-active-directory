@@ -1,6 +1,7 @@
 # Paso 1: IP fija, rol de Active Directory + DNS y nombre del equipo.
 # Correr como Administrador. Al final reinicia.
 $ErrorActionPreference = 'Stop'
+Set-TimeZone 'Argentina Standard Time'
 $nic = Get-NetAdapter -Physical | Where-Object Status -eq 'Up' | Select-Object -First 1
 if (-not $nic) { throw 'No hay ninguna placa de red conectada.' }
 Write-Host "Red: $($nic.Name) -> 10.0.2.10/24"

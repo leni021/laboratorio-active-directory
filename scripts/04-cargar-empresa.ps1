@@ -1,6 +1,6 @@
 # Paso 4: grupos, usuarios desde CSV, carpetas compartidas y delegacion a soporte.
 # Se puede correr mas de una vez: no duplica lo que ya existe.
-param([string]$Csv = (Join-Path $PSScriptRoot 'usuarios.csv'))
+param([string]$Csv = (Join-Path $PSScriptRoot 'usuarios.csv'), [securestring]$Clave)
 $ErrorActionPreference = 'Stop'
 Import-Module ActiveDirectory
 if (-not (Test-Path $Csv)) { $Csv = Join-Path $PSScriptRoot '..\datos\usuarios.csv' }
@@ -23,10 +23,9 @@ foreach ($a in $areas) {
 Asegurar-Grupo 'GG_Soporte_N1' Global 'Resetea claves y desbloquea cuentas, sin ser administrador'
 
 # Usuarios
-$clave = $null
 foreach ($u in Import-Csv $Csv) {
     if (-not (Get-ADUser -Filter "SamAccountName -eq '$($u.Usuario)'")) {
-        if (-not $clave) { $clave = Read-Host 'Clave inicial para los usuarios de prueba (12 o mas caracteres)' -AsSecureString }
+        if (-not $clave) { $clave = Read-Host 'Clave inicial para los usuarios de prueba (10 o mas caracteres)' -AsSecureString }
         New-ADUser -Name "$($u.Nombre) $($u.Apellido)" -GivenName $u.Nombre -Surname $u.Apellido `
             -SamAccountName $u.Usuario -UserPrincipalName "$($u.Usuario)@$($dominio.DNSRoot)" `
             -DisplayName "$($u.Nombre) $($u.Apellido)" -Department $u.Area -Title $u.Puesto `
@@ -69,6 +68,9 @@ $netlogon = "$env:SystemRoot\SYSVOL\sysvol\$($dominio.DNSRoot)\scripts"
 Set-Content -Path "$netlogon\mapear.bat" -Encoding Ascii -Value "@echo off`r`nnet use S: \\DC01\Compartidos /persistent:no"
 
 # Delegacion: soporte resetea claves y desbloquea, solo dentro de la OU Usuarios
+if (-not (Get-PSDrive AD -ErrorAction SilentlyContinue)) {
+    New-PSDrive -Name AD -PSProvider ActiveDirectory -Root '' -Server $dominio.PDCEmulator | Out-Null
+}
 $ruta    = "AD:\OU=Usuarios,$empresa"
 $soporte = (Get-ADGroup GG_Soporte_N1).SID
 $usuario = [guid]'bf967aba-0de6-11d0-a285-00aa003049e2'   # clase user
